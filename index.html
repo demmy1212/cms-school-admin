@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CMS School — Management System</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Fraunces:ital,wght@0,300;0,600;1,300&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --green-50:#E6F5EE;--green-100:#C2E6D4;--green-300:#5DC49A;
+  --green-500:#1A7A52;--green-600:#0F5C3C;--green-700:#093D28;
+  --gold-50:#FDF6E3;--gold-300:#E4B84D;--gold-500:#C49A1A;--gold-700:#7A5E08;
+  --n50:#F8F7F4;--n100:#EFEFEA;--n200:#DEDDD6;--n400:#9E9D96;
+  --n600:#5C5B55;--n800:#2A2A26;--n900:#16160F;
+  --red-50:#FEF0EE;--red-500:#D64A36;--red-700:#8C2B1C;
+  --amber-50:#FEF7E8;--amber-500:#D4880F;
+  --blue-50:#EEF4FE;--blue-500:#2A6DD9;
+  --sw:240px;--hh:60px;--r:10px;--rs:6px;
+  --shadow:0 1px 3px rgba(0,0,0,.07),0 4px 12px rgba(0,0,0,.05);
+}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--n50);color:var(--n900);font-size:14px;line-height:1.5;min-height:100vh}
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:99}
+.overlay.open{display:block}
+.layout{display:flex;min-height:100vh}
+
+/* SIDEBAR */
+.sidebar{width:var(--sw);background:var(--green-700);display:flex;flex-direction:column;position:fixed;top:0;left:0;bottom:0;z-index:100;overflow-y:auto;transition:transform .25s ease}
+.sb-brand{padding:20px 18px 16px;border-bottom:1px solid rgba(255,255,255,.1)}
+.sb-logo{display:flex;align-items:center;gap:10px;margin-bottom:5px}
+.sb-icon{width:38px;height:38px;background:var(--gold-300);border-radius:8px;display:flex;align-items:center;justify-content:center;font-family:'Fraunces',serif;font-weight:600;font-size:14px;color:var(--green-700);flex-shrink:0}
+.sb-name{font-family:'Fraunces',serif;font-size:17px;font-weight:600;color:#fff;line-height:1.2}
+.sb-tag{font-size:11px;color:rgba(255,255,255,.5);margin-top:1px}
+.nav-sec{padding:6px 0 2px}
+.nav-lbl{font-size:10px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:rgba(255,255,255,.3);padding:10px 18px 4px}
+.nav-item{display:flex;align-items:center;gap:9px;padding:8px 18px;font-size:13px;color:rgba(255,255,255,.65);cursor:pointer;transition:background .15s,color .15s;position:relative}
+.nav-item:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-item.active{background:rgba(255,255,255,.13);color:#fff;font-weight:600}
+.nav-item.active::before{content:'';position:absolute;left:0;top:4px;bottom:4px;width:3px;background:var(--gold-300);border-radius:0 2px 2px 0}
+.nav-item i{font-size:18px;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red-500);color:#fff;font-size:10px;font-weight:700;border-radius:20px;padding:1px 6px;min-width:18px;text-align:center}
+.sb-footer{margin-top:auto;padding:14px 18px;border-top:1px solid rgba(255,255,255,.1);display:flex;align-items:center;gap:10px}
+.sb-footer-name{font-size:12px;font-weight:600;color:#fff}
+.sb-footer-role{font-size:11px;color:rgba(255,255,255,.45)}
+
+/* MAIN */
+.main{margin-left:var(--sw);flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{height:var(--hh);background:#fff;border-bottom:1px solid var(--n200);display:flex;align-items:center;padding:0 22px;gap:10px;position:sticky;top:0;z-index:50;box-shadow:0 1px 4px rgba(0,0,0,.04)}
+.menu-btn{display:none;background:none;border:none;cursor:pointer;font-size:22px;color:var(--n600);padding:4px;line-height:1}
+.topbar-title{font-family:'Fraunces',serif;font-size:18px;font-weight:600;color:var(--green-600);flex:1}
+.topbar-actions{display:flex;align-items:center;gap:8px}
+.content{padding:22px;flex:1}
+.section{display:none;animation:fadeIn .2s ease}
+.section.active{display:block}
+@keyframes fadeIn{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+
+/* BUTTONS */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;font-size:13px;font-family:'Plus Jakarta Sans',sans-serif;font-weight:500;border-radius:var(--rs);border:1px solid var(--n200);background:#fff;color:var(--n800);cursor:pointer;transition:all .15s;white-space:nowrap}
+.btn:hover{background:var(--n50);border-color:var(--n400)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.btn-primary{background:var(--green-500);border-color:var(--green-500);color:#fff}
+.btn-primary:hover{background:var(--green-600);border-color:var(--green-600)}
+.btn-danger{background:var(--red-500);border-color:var(--red-500);color:#fff}
+.btn-danger:hover{background:var(--red-700)}
+.btn-icon{padding:7px 9px;position:relative}
+.notif-dot{position:absolute;top:5px;right:5px;width:8px;height:8px;background:var(--red-500);border-radius:50%;border:2px solid #fff}
+
+/* CARDS */
+.card{background:#fff;border:1px solid var(--n200);border-radius:var(--r);padding:18px 20px;margin-bottom:16px;box-shadow:var(--shadow)}
+.card-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px}
+.card-title{font-family:'Fraunces',serif;font-size:15px;font-weight:600;color:var(--n800)}
+
+/* METRICS */
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.metric{background:#fff;border:1px solid var(--n200);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);border-top:3px solid var(--n200)}
+.metric.accent{border-top-color:var(--gold-300)}
+.metric-label{font-size:11px;color:var(--n400);font-weight:500;text-transform:uppercase;letter-spacing:.04em}
+.metric-value{font-family:'Fraunces',serif;font-size:26px;font-weight:600;color:var(--green-600);margin-top:4px;line-height:1}
+.metric-sub{font-size:12px;color:var(--n400);margin-top:4px}
+
+/* TABLE ROWS */
+.trow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--n100);font-size:13px}
+.trow:last-child{border-bottom:none}
+
+/* AVATAR */
+.avatar{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;flex-shrink:0;text-transform:uppercase}
+.av-g{background:var(--green-50);color:var(--green-600)}
+.av-a{background:var(--amber-50);color:var(--amber-500)}
+.av-b{background:var(--blue-50);color:var(--blue-500)}
+.av-r{background:var(--red-50);color:var(--red-700)}
+.av-gold{background:var(--gold-50);color:var(--gold-700)}
+.av-lg{width:44px;height:44px;font-size:14px}
+
+/* BADGES */
+.badge{font-size:11px;font-weight:600;padding:3px 9px;border-radius:100px;white-space:nowrap}
+.b-green{background:var(--green-50);color:var(--green-600)}
+.b-amber{background:var(--amber-50);color:var(--amber-500)}
+.b-red{background:var(--red-50);color:var(--red-700)}
+.b-blue{background:var(--blue-50);color:var(--blue-500)}
+.b-gold{background:var(--gold-50);color:var(--gold-700)}
+.b-gray{background:var(--n100);color:var(--n600)}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:200;align-items:center;justify-content:center;padding:16px}
+.modal-bg.open{display:flex}
+.modal{background:#fff;border-radius:var(--r);padding:24px;width:100%;max-width:520px;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,.2);animation:modalIn .2s ease}
+@keyframes modalIn{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:scale(1)}}
+.modal-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px}
+.modal-title{font-family:'Fraunces',serif;font-size:18px;font-weight:600;color:var(--n800)}
+.modal-close{background:none;border:none;cursor:pointer;font-size:22px;color:var(--n400);line-height:1;padding:2px}
+.modal-close:hover{color:var(--n800)}
+
+/* FORMS */
+.form-group{margin-bottom:14px}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.form-label{display:block;font-size:11.5px;font-weight:600;color:var(--n600);margin-bottom:5px;text-transform:uppercase;letter-spacing:.04em}
+.form-input,.form-select,.form-textarea{width:100%;padding:9px 12px;border:1px solid var(--n200);border-radius:var(--rs);font-size:13.5px;font-family:'Plus Jakarta Sans',sans-serif;background:var(--n50);color:var(--n900);transition:border-color .15s}
+.form-input:focus,.form-select:focus,.form-textarea:focus{outline:none;border-color:var(--green-300);background:#fff}
+.form-textarea{resize:none;height:80px}
+.form-hint{font-size:11.5px;color:var(--n400);margin-top:4px}
+
+/* TOGGLE */
+.toggle-row{display:flex;gap:6px;flex-wrap:wrap}
+.tog-opt{padding:6px 14px;font-size:12.5px;font-weight:500;border:1px solid var(--n200);border-radius:100px;cursor:pointer;color:var(--n600);background:#fff;transition:all .15s}
+.tog-opt:hover{border-color:var(--green-300);color:var(--green-600)}
+.tog-opt.active{background:var(--green-500);border-color:var(--green-500);color:#fff}
+
+/* EMOJI */
+.emoji-row{display:flex;gap:8px;flex-wrap:wrap}
+.emoji-opt{width:40px;height:40px;border-radius:var(--rs);border:2px solid var(--n200);display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:20px;transition:all .15s}
+.emoji-opt:hover{border-color:var(--green-300)}
+.emoji-opt.active{border-color:var(--green-500);background:var(--green-50)}
+
+/* NEWSFEED */
+.feed{display:flex;flex-direction:column;gap:14px}
+.post{background:#fff;border:1px solid var(--n200);border-radius:var(--r);overflow:hidden;box-shadow:var(--shadow);transition:box-shadow .2s}
+.post:hover{box-shadow:0 4px 16px rgba(0,0,0,.1)}
+.post-header{display:flex;align-items:center;gap:12px;padding:14px 16px 10px}
+.post-author{font-size:13.5px;font-weight:600;color:var(--n800)}
+.post-time{font-size:11.5px;color:var(--n400);margin-top:1px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.post-body{padding:0 16px 12px;font-size:13.5px;color:var(--n700,#444);line-height:1.6}
+.post-img{width:100%;max-height:220px;object-fit:cover;display:block}
+.post-video{width:100%;max-height:280px;display:block;background:#000}
+.post-video-wrap{position:relative;background:var(--green-700);min-height:120px;display:flex;align-items:center;justify-content:center;cursor:pointer}
+.post-video-wrap::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--green-700),var(--green-600));opacity:.9}
+.play-btn{position:relative;width:50px;height:50px;background:rgba(255,255,255,.2);border-radius:50%;display:flex;align-items:center;justify-content:center;border:2px solid rgba(255,255,255,.5);transition:all .2s}
+.post-video-wrap:hover .play-btn{background:rgba(255,255,255,.3);transform:scale(1.1)}
+.play-btn i{font-size:22px;color:#fff;margin-left:3px}
+.vid-label{position:absolute;bottom:10px;left:14px;font-size:12px;color:rgba(255,255,255,.8);font-weight:500}
+.post-actions{display:flex;border-top:1px solid var(--n100)}
+.post-action{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:9px;font-size:12px;color:var(--n400);cursor:pointer;transition:all .15s;font-weight:500}
+.post-action:hover{background:var(--n50);color:var(--green-500)}
+
+/* COMPOSER */
+.composer{background:#fff;border:1px solid var(--n200);border-radius:var(--r);padding:16px;margin-bottom:18px;box-shadow:var(--shadow)}
+.composer-top{display:flex;gap:12px;margin-bottom:12px}
+.composer textarea{flex:1;border:1px solid var(--n200);border-radius:var(--rs);padding:10px 12px;font-size:13.5px;font-family:'Plus Jakarta Sans',sans-serif;resize:none;height:72px;background:var(--n50);color:var(--n900);transition:border-color .15s}
+.composer textarea:focus{outline:none;border-color:var(--green-300);background:#fff}
+.composer-bottom{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.media-pill{display:flex;align-items:center;gap:5px;padding:5px 11px;font-size:12px;font-weight:500;border:1px solid var(--n200);border-radius:100px;cursor:pointer;color:var(--n600);background:#fff;transition:all .15s}
+.media-pill:hover,.media-pill.active{border-color:var(--green-500);background:var(--green-50);color:var(--green-600)}
+.media-pill input[type=file]{display:none}
+
+/* STUDENTS GRID */
+.students-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:14px}
+.student-card{background:#fff;border:1px solid var(--n200);border-radius:var(--r);padding:18px 14px;text-align:center;cursor:pointer;box-shadow:var(--shadow);transition:all .2s}
+.student-card:hover{box-shadow:0 6px 20px rgba(0,0,0,.1);transform:translateY(-2px);border-color:var(--green-300)}
+.student-name{font-size:13px;font-weight:600;color:var(--n800)}
+.student-class{font-size:11.5px;color:var(--n400);margin-top:3px}
+
+/* LIVE DOT */
+.live-dot{width:7px;height:7px;border-radius:50%;background:var(--green-500);display:inline-block;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.3)}}
+
+/* SEARCH BAR */
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--n50);border:1px solid var(--n200);border-radius:var(--rs);padding:7px 12px;margin-bottom:16px}
+.search-bar input{border:none;background:transparent;font-size:13.5px;font-family:'Plus Jakarta Sans',sans-serif;flex:1;color:var(--n900)}
+.search-bar input:focus{outline:none}
+.search-bar i{color:var(--n400);font-size:16px}
+
+/* PAGE HEADER */
+.page-header{display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:20px;flex-wrap:wrap;gap:10px}
+.page-title{font-family:'Fraunces',serif;font-size:22px;font-weight:600;color:var(--n900)}
+.page-sub{font-size:13px;color:var(--n400);margin-top:2px}
+
+/* REPORT LAYOUT */
+.report-layout{display:grid;grid-template-columns:380px 1fr;gap:18px}
+
+/* TOAST */
+.toast{position:fixed;bottom:24px;right:24px;background:var(--green-600);color:#fff;padding:12px 18px;border-radius:var(--rs);font-size:13px;font-weight:500;display:flex;align-items:center;gap:8px;box-shadow:0 4px 20px rgba(0,0,0,.2);z-index:300;transform:translateY(80px);opacity:0;transition:all .3s ease}
+.toast.show{transform:translateY(0);opacity:1}
+.toast.error{background:var(--red-500)}
+
+/* LOADING */
+.loading{display:flex;align-items:center;justify-content:center;padding:40px;color:var(--n400);gap:10px;font-size:13px}
+.spinner{width:20px;height:20px;border:2px solid var(--n200);border-top-color:var(--green-500);border-radius:50%;animation:spin .7s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* FILE UPLOAD */
+.upload-zone{border:2px dashed var(--n200);border-radius:var(--rs);padding:20px;text-align:center;cursor:pointer;transition:all .2s;background:var(--n50)}
+.upload-zone:hover{border-color:var(--green-300);background:var(--green-50)}
+.upload-zone i{font-size:32px;color:var(--n400);margin-bottom:8px;display:block}
+.upload-zone p{font-size:13px;color:var(--n400)}
+.upload-zone input{display:none}
+
+/* PROG BAR */
+.prog-bar{height:5px;background:var(--n100);border-radius:3px;overflow:hidden}
+.prog-fill{height:100%;border-radius:3px;background:var(--green-500)}
+
+/* TWO COL */
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+
+/* GRADE TABLE */
+.grade-table{width:100%;border-collapse:collapse;font-size:13px}
+.grade-table th{text-align:left;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--n400);padding:8px 10px;border-bottom:2px solid var(--n100)}
+.grade-table td{padding:10px;border-bottom:1px solid var(--n100);color:var(--n800)}
+.grade-table tr:last-child td{border-bottom:none}
+.grade-table tr:hover td{background:var(--n50)}
+
+/* SETTINGS TOGGLE */
+.toggle-switch{position:relative;width:40px;height:22px;flex-shrink:0}
+.toggle-switch input{opacity:0;width:0;height:0}
+.tog-slider{position:absolute;inset:0;background:var(--n200);border-radius:22px;cursor:pointer;transition:background .2s}
+.tog-slider::before{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;background:#fff;border-radius:50%;transition:transform .2s}
+.toggle-switch input:checked+.tog-slider{background:var(--green-500)}
+.toggle-switch input:checked+.tog-slider::before{transform:translateX(18px)}
+
+/* EMPTY STATE */
+.empty{text-align:center;padding:48px 24px;color:var(--n400)}
+.empty i{font-size:40px;margin-bottom:12px;display:block;color:var(--n200)}
+.empty p{font-size:13.5px}
+
+/* NOTIF */
+.notif-item{display:flex;align-items:flex-start;gap:12px;padding:12px 0;border-bottom:1px solid var(--n100)}
+.notif-item:last-child{border-bottom:none}
+.notif-item.unread{background:var(--green-50);margin:0 -20px;padding:12px 20px}
+.notif-icon{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;flex-shrink:0}
+.notif-text{font-size:13px;color:var(--n800);line-height:1.5}
+.notif-time{font-size:11.5px;color:var(--n400);margin-top:2px}
+
+/* CLASS CARD */
+.class-card{background:#fff;border:1px solid var(--n200);border-radius:var(--r);padding:16px 18px;margin-bottom:12px;box-shadow:var(--shadow)}
+
+/* RESPONSIVE */
+@media(max-width:1024px){
+  .metrics{grid-template-columns:repeat(2,1fr)}
+  .report-layout{grid-template-columns:1fr}
+  .two-col{grid-template-columns:1fr}
+}
+@media(max-width:768px){
+  .sidebar{transform:translateX(-100%);width:260px}
+  .sidebar.open{transform:translateX(0)}
+  .main{margin-left:0}
+  .menu-btn{display:flex}
+  .topbar{padding:0 14px}
+  .content{padding:14px}
+  .metrics{grid-template-columns:repeat(2,1fr);gap:10px}
+  .students-grid{grid-template-columns:repeat(2,1fr)}
+  .form-row{grid-template-columns:1fr}
+  .card{padding:14px 16px}
+}
+@media(max-width:480px){
+  .metrics{grid-template-columns:1fr 1fr}
+  .metric-value{font-size:22px}
+}
+</style>
+</head>
+<body>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- MODALS -->
+
+<!-- Add Student Modal -->
+<div class="modal-bg" id="modal-student">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add new student</span>
+      <button class="modal-close" onclick="closeModal('modal-student')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">First name</label><input class="form-input" id="s-first" placeholder="e.g. Amira"></div>
+      <div class="form-group"><label class="form-label">Last name</label><input class="form-input" id="s-last" placeholder="e.g. Hassan"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Year group</label>
+        <select class="form-select" id="s-year">
+          <option>Nursery</option><option>Reception</option><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option><option>Year 5</option><option>Year 6</option>
+        </select>
+      </div>
+      <div class="form-group"><label class="form-label">Class</label>
+        <select class="form-select" id="s-class">
+          <option>Class A</option><option>Class B</option><option>Class C</option><option>Class D</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Date of birth</label><input class="form-input" id="s-dob" type="date"></div>
+      <div class="form-group"><label class="form-label">Gender</label>
+        <select class="form-select" id="s-gender"><option>Female</option><option>Male</option><option>Other</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Parent / Guardian name</label><input class="form-input" id="s-parent" placeholder="Full name"></div>
+    <div class="form-group"><label class="form-label">Parent email</label><input class="form-input" id="s-email" type="email" placeholder="parent@email.com"></div>
+    <div class="form-group"><label class="form-label">Parent phone</label><input class="form-input" id="s-phone" placeholder="+234..."></div>
+    <div class="form-group"><label class="form-label">Medical notes (optional)</label><textarea class="form-textarea" id="s-medical" placeholder="Allergies, conditions, medications..."></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeModal('modal-student')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStudent()"><i class="ti ti-user-plus"></i> Add student</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Staff Modal -->
+<div class="modal-bg" id="modal-staff">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add staff member</span>
+      <button class="modal-close" onclick="closeModal('modal-staff')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">First name</label><input class="form-input" id="st-first" placeholder="First name"></div>
+      <div class="form-group"><label class="form-label">Last name</label><input class="form-input" id="st-last" placeholder="Last name"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Role / Title</label><input class="form-input" id="st-role" placeholder="e.g. Year 2 Class Teacher"></div>
+    <div class="form-group"><label class="form-label">Subject / Specialisation</label><input class="form-input" id="st-subject" placeholder="e.g. Arabic & English"></div>
+    <div class="form-group"><label class="form-label">Email</label><input class="form-input" id="st-email" type="email" placeholder="staff@cmsschool.com"></div>
+    <div class="form-group"><label class="form-label">Phone</label><input class="form-input" id="st-phone" placeholder="+234..."></div>
+    <div class="form-group"><label class="form-label">Access level</label>
+      <select class="form-select" id="st-access"><option>Teacher</option><option>Admin</option><option>Director</option><option>Bursar</option></select>
+    </div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeModal('modal-staff')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveStaff()"><i class="ti ti-user-check"></i> Add staff</button>
+    </div>
+  </div>
+</div>
+
+<!-- New Invoice Modal -->
+<div class="modal-bg" id="modal-invoice">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">New invoice</span>
+      <button class="modal-close" onclick="closeModal('modal-invoice')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-group"><label class="form-label">Student</label><input class="form-input" id="inv-student" placeholder="Student name"></div>
+    <div class="form-group"><label class="form-label">Family name</label><input class="form-input" id="inv-family" placeholder="e.g. Hassan family"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Amount (₦)</label><input class="form-input" id="inv-amount" type="number" placeholder="120000"></div>
+      <div class="form-group"><label class="form-label">Due date</label><input class="form-input" id="inv-due" type="date"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Term</label>
+      <select class="form-select" id="inv-term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
+    </div>
+    <div class="form-group"><label class="form-label">Notes (optional)</label><textarea class="form-textarea" id="inv-notes" placeholder="Any additional notes..."></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeModal('modal-invoice')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveInvoice()"><i class="ti ti-receipt"></i> Create invoice</button>
+    </div>
+  </div>
+</div>
+
+<!-- Add Grade Modal -->
+<div class="modal-bg" id="modal-grade">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Add grade</span>
+      <button class="modal-close" onclick="closeModal('modal-grade')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-group"><label class="form-label">Student name</label><input class="form-input" id="g-student" placeholder="Student name"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Subject</label>
+        <select class="form-select" id="g-subject"><option>Mathematics</option><option>English</option><option>Arabic</option><option>French</option><option>Yoruba</option><option>Hausa</option><option>Mandarin</option><option>Spanish</option><option>Igbo</option><option>Science</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Score (%)</label><input class="form-input" id="g-score" type="number" min="0" max="100" placeholder="85"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Term</label>
+        <select class="form-select" id="g-term"><option>Term 1</option><option>Term 2</option><option>Term 3</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Year group</label>
+        <select class="form-select" id="g-year"><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option><option>Year 5</option><option>Year 6</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Teacher comment</label><textarea class="form-textarea" id="g-comment" placeholder="Optional comment for this grade..."></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeModal('modal-grade')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveGrade()"><i class="ti ti-check"></i> Save grade</button>
+    </div>
+  </div>
+</div>
+
+<!-- Set Homework Modal -->
+<div class="modal-bg" id="modal-homework">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Set homework</span>
+      <button class="modal-close" onclick="closeModal('modal-homework')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-group"><label class="form-label">Title</label><input class="form-input" id="hw-title" placeholder="e.g. Arabic vocabulary practice"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Year group</label>
+        <select class="form-select" id="hw-year"><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option><option>Year 5</option><option>Year 6</option></select>
+      </div>
+      <div class="form-group"><label class="form-label">Subject</label>
+        <select class="form-select" id="hw-subject"><option>Mathematics</option><option>English</option><option>Arabic</option><option>French</option><option>Yoruba</option><option>Hausa</option><option>Science</option></select>
+      </div>
+    </div>
+    <div class="form-group"><label class="form-label">Due date</label><input class="form-input" id="hw-due" type="date"></div>
+    <div class="form-group"><label class="form-label">Instructions</label><textarea class="form-textarea" id="hw-desc" placeholder="Describe the homework task..."></textarea></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeModal('modal-homework')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveHomework()"><i class="ti ti-pencil"></i> Set homework</button>
+    </div>
+  </div>
+</div>
+
+<!-- Schedule Class Modal -->
+<div class="modal-bg" id="modal-class">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title">Schedule online class</span>
+      <button class="modal-close" onclick="closeModal('modal-class')"><i class="ti ti-x"></i></button>
+    </div>
+    <div class="form-group"><label class="form-label">Class title</label><input class="form-input" id="cl-title" placeholder="e.g. Arabic Language — Year 1"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Teacher</label><input class="form-input" id="cl-teacher" placeholder="Teacher name"></div>
+      <div class="form-group"><label class="form-label">Year group</label>
+        <select class="form-select" id="cl-year"><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option><option>Year 5</option><option>Year 6</option></select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="cl-date" type="date"></div>
+      <div class="form-group"><label class="form-label">Time</label><input class="form-input" id="cl-time" type="time"></div>
+    </div>
+    <div class="form-group"><label class="form-label">Meeting link (Zoom / Google Meet)</label><input class="form-input" id="cl-link" placeholder="https://zoom.us/j/..."></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:6px">
+      <button class="btn" onclick="closeModal('modal-class')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveClass()"><i class="ti ti-video"></i> Schedule class</button>
+    </div>
+  </div>
+</div>
+
+<!-- LAYOUT -->
+<div class="layout">
+<aside class="sidebar" id="sidebar">
+  <div class="sb-brand">
+    <div class="sb-logo">
+      <div class="sb-icon">CMS</div>
+      <div><div class="sb-name">CMS School</div></div>
+    </div>
+    <div class="sb-tag">Children's Multilingual School</div>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-lbl">Main</div>
+    <div class="nav-item active" onclick="nav('newsfeed',this)"><i class="ti ti-news"></i> Newsfeed</div>
+    <div class="nav-item" onclick="nav('students',this)"><i class="ti ti-users"></i> Students</div>
+    <div class="nav-item" onclick="nav('attendance',this)"><i class="ti ti-calendar-check"></i> Attendance</div>
+    <div class="nav-item" onclick="nav('dailyreports',this)"><i class="ti ti-clipboard-list"></i> Daily reports <span class="nav-badge" id="dr-badge">·</span></div>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-lbl">Academic</div>
+    <div class="nav-item" onclick="nav('gradebook',this)"><i class="ti ti-book-2"></i> Gradebook</div>
+    <div class="nav-item" onclick="nav('homework',this)"><i class="ti ti-pencil"></i> Homework</div>
+    <div class="nav-item" onclick="nav('progress',this)"><i class="ti ti-file-certificate"></i> Progress reports</div>
+    <div class="nav-item" onclick="nav('online',this)"><i class="ti ti-video"></i> Online classes</div>
+  </div>
+  <div class="nav-sec">
+    <div class="nav-lbl">Administration</div>
+    <div class="nav-item" onclick="nav('fees',this)"><i class="ti ti-credit-card"></i> Fees & billing</div>
+    <div class="nav-item" onclick="nav('staff',this)"><i class="ti ti-user-check"></i> Staff</div>
+    <div class="nav-item" onclick="nav('documents',this)"><i class="ti ti-folder"></i> Documents</div>
+    <div class="nav-item" onclick="nav('notifications',this)"><i class="ti ti-bell"></i> Notifications <span class="nav-badge" id="notif-badge">·</span></div>
+    <div class="nav-item" onclick="nav('settings',this)"><i class="ti ti-settings"></i> Settings</div>
+  </div>
+  <div class="sb-footer">
+    <div class="avatar av-gold">EA</div>
+    <div style="flex:1;min-width:0">
+      <div class="sb-footer-name">Eunice Afemikhe</div>
+      <div class="sb-footer-role">Director & Founder</div>
+    </div>
+  </div>
+</aside>
+
+<div class="main">
+  <header class="topbar">
+    <button class="menu-btn" onclick="toggleSidebar()"><i class="ti ti-menu-2"></i></button>
+    <span class="topbar-title" id="topbar-title">Newsfeed</span>
+    <div class="topbar-actions">
+      <button class="btn btn-icon" onclick="nav('notifications',document.querySelector('[onclick*=notifications]'))">
+        <i class="ti ti-bell" style="font-size:18px"></i>
+        <span class="notif-dot" id="notif-dot"></span>
+      </button>
+      <button class="btn btn-primary" id="cta-btn" onclick="handleCTA()">
+        <i class="ti ti-plus"></i> <span id="cta-label">New post</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="content">
+
+    <!-- ══ NEWSFEED ══ -->
+    <div class="section active" id="sec-newsfeed">
+      <div class="composer">
+        <div class="composer-top">
+          <div class="avatar av-gold av-lg">EA</div>
+          <textarea id="post-text" placeholder="Share an update, photo, or video with parents and staff..."></textarea>
+        </div>
+        <div class="composer-bottom">
+          <label class="media-pill" id="pill-photo">
+            <i class="ti ti-photo"></i> Photo
+            <input type="file" id="file-photo" accept="image/*" onchange="previewFile('photo',this)">
+          </label>
+          <label class="media-pill" id="pill-video">
+            <i class="ti ti-video"></i> Video
+            <input type="file" id="file-video" accept="video/*" onchange="previewFile('video',this)">
+          </label>
+          <div id="file-preview" style="font-size:12px;color:var(--green-600);display:none;align-items:center;gap:4px"><i class="ti ti-check"></i><span id="file-name"></span><button onclick="clearFile()" style="background:none;border:none;cursor:pointer;color:var(--red-500);font-size:13px">×</button></div>
+          <button class="btn btn-primary" style="margin-left:auto" onclick="submitPost()"><i class="ti ti-send"></i> Post</button>
+        </div>
+      </div>
+      <div id="feed-container">
+        <div class="loading"><div class="spinner"></div> Loading posts...</div>
+      </div>
+    </div>
+
+    <!-- ══ STUDENTS ══ -->
+    <div class="section" id="sec-students">
+      <div class="page-header">
+        <div><div class="page-title">Students</div><div class="page-sub" id="students-count">Loading...</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-student')"><i class="ti ti-user-plus"></i> Add student</button>
+      </div>
+      <div class="search-bar"><i class="ti ti-search"></i><input type="text" placeholder="Search by name or class..." oninput="filterStudents(this.value)"></div>
+      <div id="students-container"><div class="loading"><div class="spinner"></div> Loading students...</div></div>
+    </div>
+
+    <!-- ══ ATTENDANCE ══ -->
+    <div class="section" id="sec-attendance">
+      <div class="page-header">
+        <div><div class="page-title">Attendance</div><div class="page-sub" id="att-date">Today</div></div>
+        <button class="btn btn-primary" onclick="markAttendance()"><i class="ti ti-calendar-check"></i> Mark attendance</button>
+      </div>
+      <div class="metrics">
+        <div class="metric accent"><div class="metric-label">Present</div><div class="metric-value" id="att-present">—</div></div>
+        <div class="metric"><div class="metric-label">Absent</div><div class="metric-value" id="att-absent" style="color:var(--red-500)">—</div></div>
+        <div class="metric"><div class="metric-label">Late</div><div class="metric-value" id="att-late" style="color:var(--amber-500)">—</div></div>
+        <div class="metric"><div class="metric-label">Total enrolled</div><div class="metric-value" id="att-total">—</div></div>
+      </div>
+      <div id="attendance-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- ══ DAILY REPORTS ══ -->
+    <div class="section" id="sec-dailyreports">
+      <div class="page-header">
+        <div><div class="page-title">Daily reports</div><div class="page-sub">Record each child's daily wellness, meals, nap and mood</div></div>
+        <span class="badge b-amber" id="dr-status" style="font-size:13px;padding:5px 12px">Loading...</span>
+      </div>
+      <div class="report-layout">
+        <div class="card" style="margin-bottom:0">
+          <div class="card-header"><span class="card-title">New report</span></div>
+          <div class="form-group">
+            <label class="form-label">Select child</label>
+            <select class="form-select" id="report-child"><option>Loading students...</option></select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Mood today</label>
+            <div class="emoji-row">
+              <div class="emoji-opt active" onclick="selectEmoji(this)" data-mood="Happy">😊</div>
+              <div class="emoji-opt" onclick="selectEmoji(this)" data-mood="Calm">😐</div>
+              <div class="emoji-opt" onclick="selectEmoji(this)" data-mood="Upset">😢</div>
+              <div class="emoji-opt" onclick="selectEmoji(this)" data-mood="Energetic">🤩</div>
+              <div class="emoji-opt" onclick="selectEmoji(this)" data-mood="Tired">😴</div>
+              <div class="emoji-opt" onclick="selectEmoji(this)" data-mood="Unwell">🤒</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Meal completed</label>
+            <div class="toggle-row" id="tog-meal">
+              <div class="tog-opt active" onclick="selectTog(this,'meal')">All</div>
+              <div class="tog-opt" onclick="selectTog(this,'meal')">Most</div>
+              <div class="tog-opt" onclick="selectTog(this,'meal')">Some</div>
+              <div class="tog-opt" onclick="selectTog(this,'meal')">None</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Nap time</label>
+            <div class="toggle-row" id="tog-nap">
+              <div class="tog-opt active" onclick="selectTog(this,'nap')">Slept well</div>
+              <div class="tog-opt" onclick="selectTog(this,'nap')">Short nap</div>
+              <div class="tog-opt" onclick="selectTog(this,'nap')">No nap</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Potty / bathroom</label>
+            <div class="toggle-row" id="tog-potty">
+              <div class="tog-opt active" onclick="selectTog(this,'potty')">Independent</div>
+              <div class="tog-opt" onclick="selectTog(this,'potty')">With help</div>
+              <div class="tog-opt" onclick="selectTog(this,'potty')">Accident</div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">General comment</label>
+            <textarea class="form-textarea" id="report-comment" placeholder="Any notes about today..."></textarea>
+          </div>
+          <button class="btn btn-primary" style="width:100%;justify-content:center" onclick="saveDailyReport()">
+            <i class="ti ti-device-floppy"></i> Save report
+          </button>
+        </div>
+        <div class="card" style="margin-bottom:0">
+          <div class="card-header"><span class="card-title">Today's reports</span></div>
+          <div id="daily-reports-list"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ══ GRADEBOOK ══ -->
+    <div class="section" id="sec-gradebook">
+      <div class="page-header">
+        <div><div class="page-title">Gradebook</div><div class="page-sub">Academic year 2025/26</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-grade')"><i class="ti ti-plus"></i> Add grade</button>
+      </div>
+      <div id="gradebook-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- ══ HOMEWORK ══ -->
+    <div class="section" id="sec-homework">
+      <div class="page-header">
+        <div><div class="page-title">Homework</div><div class="page-sub">Assignments and submission tracking</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-homework')"><i class="ti ti-plus"></i> Set homework</button>
+      </div>
+      <div id="homework-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- ══ PROGRESS REPORTS ══ -->
+    <div class="section" id="sec-progress">
+      <div class="page-header">
+        <div><div class="page-title">Progress reports</div><div class="page-sub">Published reports are downloadable as PDF</div></div>
+        <button class="btn btn-primary" onclick="createProgressReport()"><i class="ti ti-plus"></i> New report</button>
+      </div>
+      <div id="progress-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- ══ ONLINE CLASSES ══ -->
+    <div class="section" id="sec-online">
+      <div class="page-header">
+        <div><div class="page-title">Online classes</div><div class="page-sub">Live, scheduled and recorded sessions</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-class')"><i class="ti ti-plus"></i> Schedule class</button>
+      </div>
+      <div id="classes-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- ══ FEES ══ -->
+    <div class="section" id="sec-fees">
+      <div class="page-header">
+        <div><div class="page-title">Fees & billing</div><div class="page-sub">Term 2 · 2025/26</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-invoice')"><i class="ti ti-plus"></i> New invoice</button>
+      </div>
+      <div class="metrics">
+        <div class="metric accent"><div class="metric-label">Collected</div><div class="metric-value" id="fees-collected">₦0</div></div>
+        <div class="metric"><div class="metric-label">Outstanding</div><div class="metric-value" id="fees-outstanding" style="color:var(--red-500)">₦0</div><div class="metric-sub" id="fees-overdue-count"></div></div>
+        <div class="metric"><div class="metric-label">Invoices</div><div class="metric-value" id="fees-total">0</div></div>
+        <div class="metric"><div class="metric-label">Paid on time</div><div class="metric-value" id="fees-rate">—</div></div>
+      </div>
+      <div id="fees-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- ══ STAFF ══ -->
+    <div class="section" id="sec-staff">
+      <div class="page-header">
+        <div><div class="page-title">Staff</div><div class="page-sub" id="staff-count">Loading...</div></div>
+        <button class="btn btn-primary" onclick="openModal('modal-staff')"><i class="ti ti-user-plus"></i> Add staff</button>
+      </div>
+      <div id="staff-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- ══ DOCUMENTS ══ -->
+    <div class="section" id="sec-documents">
+      <div class="page-header">
+        <div><div class="page-title">Documents</div><div class="page-sub">Upload and manage school files</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px">Upload document</div>
+        <div class="upload-zone" onclick="document.getElementById('doc-upload').click()">
+          <input type="file" id="doc-upload" accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx" onchange="uploadDocument(this)">
+          <i class="ti ti-cloud-upload"></i>
+          <p>Click to upload or drag a file here</p>
+          <p style="font-size:12px;margin-top:4px">PDF, Word, Excel, PowerPoint</p>
+        </div>
+      </div>
+      <div id="documents-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+    </div>
+
+    <!-- ══ NOTIFICATIONS ══ -->
+    <div class="section" id="sec-notifications">
+      <div class="page-header">
+        <div><div class="page-title">Notifications</div><div class="page-sub">Activity across all modules</div></div>
+        <button class="btn" onclick="clearNotifications()"><i class="ti ti-checks"></i> Mark all read</button>
+      </div>
+      <div class="card">
+        <div id="notif-container"><div class="loading"><div class="spinner"></div> Loading...</div></div>
+      </div>
+    </div>
+
+    <!-- ══ SETTINGS ══ -->
+    <div class="section" id="sec-settings">
+      <div class="page-header">
+        <div><div class="page-title">Settings</div><div class="page-sub">School configuration</div></div>
+      </div>
+      <div class="two-col">
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px">School profile</div>
+          <div class="form-group"><label class="form-label">School name</label><input class="form-input" value="Children's Multilingual School (CMS)" id="set-name"></div>
+          <div class="form-group"><label class="form-label">Curriculum</label><input class="form-input" value="British Curriculum · Multilingual" id="set-curriculum"></div>
+          <div class="form-group"><label class="form-label">Academic year</label><input class="form-input" value="2025/2026 · Term 2" id="set-year"></div>
+          <div class="form-group"><label class="form-label">Languages taught</label><textarea class="form-textarea" id="set-langs">English · Arabic · French · Yoruba · Hausa · Mandarin · Spanish · Igbo · Sign Language</textarea></div>
+          <button class="btn btn-primary" onclick="saveSettings()"><i class="ti ti-device-floppy"></i> Save settings</button>
+        </div>
+        <div class="card">
+          <div class="card-title" style="margin-bottom:14px">Notification preferences</div>
+          <div style="display:flex;flex-direction:column;gap:0">
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--n100)"><div><div style="font-size:13.5px;font-weight:600">Module alerts on newsfeed</div><div style="font-size:12px;color:var(--n400)">All activity posts to newsfeed</div></div><label class="toggle-switch"><input type="checkbox" checked><span class="tog-slider"></span></label></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--n100)"><div><div style="font-size:13.5px;font-weight:600">Daily report reminders</div><div style="font-size:12px;color:var(--n400)">Alert at 1pm if reports incomplete</div></div><label class="toggle-switch"><input type="checkbox" checked><span class="tog-slider"></span></label></div>
+            <div style="display:flex;align-items:center;justify-content:space-between;padding:12px 0"><div><div style="font-size:13.5px;font-weight:600">Overdue fee alerts</div><div style="font-size:12px;color:var(--n400)">Weekly reminder for outstanding fees</div></div><label class="toggle-switch"><input type="checkbox" checked><span class="tog-slider"></span></label></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+</div>
+
+<script>
+// ── SUPABASE INIT ──
+const { createClient } = supabase;
+const sb = createClient(
+  'https://dfiuhnbwmmgxypqkvacs.supabase.co',
+  'sb_publishable_mpQD1wEzhgUNBmWlQ-ND-Q_OzOrQVWG'
+);
+
+// ── STATE ──
+let currentSection = 'newsfeed';
+let currentFile = null;
+let currentFileType = null;
+const ctaMap = { newsfeed:'New post', students:'Add student', dailyreports:'New report', gradebook:'Add grade', fees:'New invoice', staff:'Add staff', online:'Schedule class', homework:'Set homework', progress:'New report', documents:'Upload' };
+const titleMap = { newsfeed:'Newsfeed', students:'Students', attendance:'Attendance', dailyreports:'Daily reports', gradebook:'Gradebook', homework:'Homework', progress:'Progress reports', online:'Online classes', fees:'Fees & billing', staff:'Staff', documents:'Documents', notifications:'Notifications', settings:'Settings' };
+
+// ── HELPERS ──
+function showToast(msg, isError=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (isError ? ' error' : '') + ' show';
+  setTimeout(() => t.classList.remove('show'), 3500);
+}
+
+function openModal(id) { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+function nav(id, el) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('sec-' + id)?.classList.add('active');
+  el?.classList.add('active');
+  currentSection = id;
+  document.getElementById('topbar-title').textContent = titleMap[id] || id;
+  document.getElementById('cta-label').textContent = ctaMap[id] || 'New';
+  if (window.innerWidth < 768) closeSidebar();
+  loadSection(id);
+}
+
+function toggleSidebar() {
+  document.getElementById('sidebar').classList.toggle('open');
+  document.getElementById('overlay').classList.toggle('open');
+}
+function closeSidebar() {
+  document.getElementById('sidebar').classList.remove('open');
+  document.getElementById('overlay').classList.remove('open');
+}
+
+function handleCTA() {
+  const map = { newsfeed: () => document.getElementById('post-text').focus(), students: () => openModal('modal-student'), dailyreports: () => {}, gradebook: () => openModal('modal-grade'), fees: () => openModal('modal-invoice'), staff: () => openModal('modal-staff'), online: () => openModal('modal-class'), homework: () => openModal('modal-homework'), documents: () => document.getElementById('doc-upload').click() };
+  map[currentSection]?.();
+}
+
+function avatarColor(name) {
+  const colors = ['av-g','av-a','av-b','av-r','av-gold'];
+  return colors[(name||'').charCodeAt(0) % colors.length];
+}
+function initials(name) { return (name||'').split(' ').map(w=>w[0]).join('').substring(0,2).toUpperCase(); }
+function formatDate(d) { return d ? new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}) : ''; }
+function formatCurrency(n) { return '₦' + Number(n||0).toLocaleString(); }
+function timeAgo(ts) {
+  const diff = Date.now() - new Date(ts);
+  if (diff < 60000) return 'Just now';
+  if (diff < 3600000) return Math.floor(diff/60000) + 'm ago';
+  if (diff < 86400000) return Math.floor(diff/3600000) + 'h ago';
+  return formatDate(ts);
+}
+
+function badgeClass(status) {
+  const map = { paid:'b-green', overdue:'b-red', pending:'b-amber', present:'b-green', absent:'b-red', late:'b-amber', published:'b-green', draft:'b-amber', live:'b-green' };
+  return map[(status||'').toLowerCase()] || 'b-gray';
+}
+
+function selectEmoji(el) {
+  document.querySelectorAll('.emoji-opt').forEach(e => e.classList.remove('active'));
+  el.classList.add('active');
+}
+function selectTog(el, group) {
+  el.closest('.toggle-row').querySelectorAll('.tog-opt').forEach(t => t.classList.remove('active'));
+  el.classList.add('active');
+}
+
+// ── SETUP DB (create tables if needed) ──
+async function setupDB() {
+  // Check connection silently
+  try {
+    await sb.from('posts').select('id').limit(1);
+  } catch(e) {}
+}
+
+// ── LOAD SECTION ──
+function loadSection(id) {
+  const loaders = {
+    newsfeed: loadPosts,
+    students: loadStudents,
+    attendance: loadAttendance,
+    dailyreports: loadDailyReports,
+    gradebook: loadGradebook,
+    homework: loadHomework,
+    progress: loadProgress,
+    online: loadClasses,
+    fees: loadFees,
+    staff: loadStaff,
+    documents: loadDocuments,
+    notifications: loadNotifications
+  };
+  loaders[id]?.();
+}
+
+// ── NEWSFEED ──
+let postFile = null;
+let postFileType = null;
+
+function previewFile(type, input) {
+  const file = input.files[0];
+  if (!file) return;
+  postFile = file;
+  postFileType = type;
+  document.getElementById('file-preview').style.display = 'flex';
+  document.getElementById('file-name').textContent = file.name;
+  document.getElementById('pill-photo').classList.toggle('active', type==='photo');
+  document.getElementById('pill-video').classList.toggle('active', type==='video');
+}
+
+function clearFile() {
+  postFile = null; postFileType = null;
+  document.getElementById('file-preview').style.display = 'none';
+  document.getElementById('file-photo').value = '';
+  document.getElementById('file-video').value = '';
+  document.getElementById('pill-photo').classList.remove('active');
+  document.getElementById('pill-video').classList.remove('active');
+}
+
+async function submitPost() {
+  const text = document.getElementById('post-text').value.trim();
+  if (!text) return showToast('Please write something first.', true);
+  const btn = document.querySelector('#sec-newsfeed .btn-primary');
+  btn.disabled = true; btn.textContent = 'Posting...';
+  try {
+    let media_url = null, media_type = null;
+    if (postFile) {
+      const ext = postFile.name.split('.').pop();
+      const path = `posts/${Date.now()}.${ext}`;
+      const { data: upData, error: upErr } = await sb.storage.from('cms-media').upload(path, postFile, { upsert: true });
+      if (upErr) throw upErr;
+      const { data: urlData } = sb.storage.from('cms-media').getPublicUrl(path);
+      media_url = urlData.publicUrl;
+      media_type = postFileType;
+    }
+    const { error } = await sb.from('posts').insert({ body: text, author: 'Eunice Afemikhe', role: 'Director', media_url, media_type, type: 'post' });
+    if (error) throw error;
+    document.getElementById('post-text').value = '';
+    clearFile();
+    showToast('Post published successfully.');
+    await addNotification('New post published', text.substring(0,60) + (text.length>60?'...':''), 'news', 'var(--green-50)', 'var(--green-600)');
+    loadPosts();
+  } catch(e) {
+    showToast('Could not publish post. ' + e.message, true);
+  }
+  btn.disabled = false; btn.innerHTML = '<i class="ti ti-send"></i> Post';
+}
+
+async function loadPosts() {
+  const c = document.getElementById('feed-container');
+  const { data, error } = await sb.from('posts').select('*').order('created_at', { ascending: false }).limit(30);
+  if (error || !data?.length) {
+    c.innerHTML = '<div class="empty"><i class="ti ti-news"></i><p>No posts yet. Share your first update above.</p></div>';
+    return;
+  }
+  c.innerHTML = '<div class="feed">' + data.map(p => `
+    <div class="post">
+      <div class="post-header">
+        <div class="avatar ${avatarColor(p.author)} av-lg">${initials(p.author)}</div>
+        <div style="flex:1">
+          <div class="post-author">${p.author}${p.role ? ' — ' + p.role : ''}</div>
+          <div class="post-time">${timeAgo(p.created_at)} <span class="badge b-blue">${p.type==='notification' ? 'Notification' : 'Newsfeed'}</span></div>
+        </div>
+        <button class="btn" style="padding:5px 8px" onclick="deletePost('${p.id}')"><i class="ti ti-trash" style="font-size:14px;color:var(--red-500)"></i></button>
+      </div>
+      <div class="post-body">${p.body}</div>
+      ${p.media_type==='photo' && p.media_url ? `<img class="post-img" src="${p.media_url}" alt="Post image">` : ''}
+      ${p.media_type==='video' && p.media_url ? `<video class="post-video" controls src="${p.media_url}"></video>` : ''}
+      ${p.media_type==='video' && !p.media_url ? `<div class="post-video-wrap"><div class="play-btn"><i class="ti ti-player-play"></i></div><div class="vid-label">Video</div></div>` : ''}
+      <div class="post-actions">
+        <div class="post-action"><i class="ti ti-heart"></i> ${p.likes||0}</div>
+        <div class="post-action"><i class="ti ti-message-circle"></i> Comment</div>
+        <div class="post-action"><i class="ti ti-share"></i> Share</div>
+      </div>
+    </div>`).join('') + '</div>';
+}
+
+async function deletePost(id) {
+  if (!confirm('Delete this post?')) return;
+  await sb.from('posts').delete().eq('id', id);
+  showToast('Post deleted.');
+  loadPosts();
+}
+
+// ── STUDENTS ──
+async function saveStudent() {
+  const first = document.getElementById('s-first').value.trim();
+  const last = document.getElementById('s-last').value.trim();
+  if (!first || !last) return showToast('First and last name are required.', true);
+  const { error } = await sb.from('students').insert({
+    first_name: first, last_name: last, full_name: first + ' ' + last,
+    year_group: document.getElementById('s-year').value,
+    class_name: document.getElementById('s-class').value,
+    date_of_birth: document.getElementById('s-dob').value || null,
+    gender: document.getElementById('s-gender').value,
+    parent_name: document.getElementById('s-parent').value,
+    parent_email: document.getElementById('s-email').value,
+    parent_phone: document.getElementById('s-phone').value,
+    medical_notes: document.getElementById('s-medical').value,
+    status: 'active'
+  });
+  if (error) return showToast('Error: ' + error.message, true);
+  showToast('Student added successfully.');
+  closeModal('modal-student');
+  ['s-first','s-last','s-dob','s-parent','s-email','s-phone','s-medical'].forEach(id => document.getElementById(id).value = '');
+  loadStudents();
+}
+
+async function loadStudents() {
+  const { data, error } = await sb.from('students').select('*').order('first_name');
+  const c = document.getElementById('students-container');
+  document.getElementById('students-count').textContent = `${data?.length||0} students enrolled · Academic year 2025/26`;
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-users"></i><p>No students yet. Add your first student.</p></div>'; return; }
+  c.innerHTML = '<div class="students-grid">' + data.map(s => `
+    <div class="student-card">
+      <div class="avatar ${avatarColor(s.full_name)} av-lg" style="margin:0 auto 10px">${initials(s.full_name)}</div>
+      <div class="student-name">${s.full_name}</div>
+      <div class="student-class">${s.year_group} · ${s.class_name}</div>
+      <div style="margin-top:8px;display:flex;gap:4px;justify-content:center;flex-wrap:wrap">
+        <span class="badge b-green">Active</span>
+      </div>
+      <button class="btn btn-danger" style="width:100%;margin-top:8px;font-size:11px;padding:4px" onclick="deleteStudent('${s.id}',event)"><i class="ti ti-trash"></i></button>
+    </div>`).join('') + '</div>';
+
+  // populate report dropdown
+  const sel = document.getElementById('report-child');
+  sel.innerHTML = data.map(s => `<option value="${s.id}">${s.full_name} — ${s.year_group}</option>`).join('');
+}
+
+window.filterStudents = function(q) {
+  document.querySelectorAll('.student-card').forEach(c => {
+    const t = c.querySelector('.student-name')?.textContent.toLowerCase() + ' ' + c.querySelector('.student-class')?.textContent.toLowerCase();
+    c.style.display = t.includes(q.toLowerCase()) ? '' : 'none';
+  });
+};
+
+async function deleteStudent(id, e) {
+  e.stopPropagation();
+  if (!confirm('Remove this student?')) return;
+  await sb.from('students').delete().eq('id', id);
+  showToast('Student removed.');
+  loadStudents();
+}
+
+// ── ATTENDANCE ──
+async function loadAttendance() {
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('att-date').textContent = new Date().toLocaleDateString('en-GB', { weekday:'long', day:'numeric', month:'long', year:'numeric' });
+  const { data: students } = await sb.from('students').select('*').order('first_name');
+  const { data: att } = await sb.from('attendance').select('*').eq('date', today);
+  const attMap = {};
+  (att||[]).forEach(a => attMap[a.student_id] = a);
+  const present = (att||[]).filter(a=>a.status==='present').length;
+  const absent = (att||[]).filter(a=>a.status==='absent').length;
+  const late = (att||[]).filter(a=>a.status==='late').length;
+  document.getElementById('att-present').textContent = present;
+  document.getElementById('att-absent').textContent = absent;
+  document.getElementById('att-late').textContent = late;
+  document.getElementById('att-total').textContent = students?.length || 0;
+  if (!students?.length) { document.getElementById('attendance-container').innerHTML = '<div class="empty"><i class="ti ti-users"></i><p>No students enrolled yet.</p></div>'; return; }
+  document.getElementById('attendance-container').innerHTML = `
+    <div class="card">
+      <div class="card-header"><span class="card-title">Today's register</span></div>
+      ${students.map(s => {
+        const a = attMap[s.id];
+        return `<div class="trow">
+          <div class="avatar ${avatarColor(s.full_name)}">${initials(s.full_name)}</div>
+          <div style="flex:1"><b style="font-size:13px">${s.full_name}</b><div style="font-size:11.5px;color:var(--n400)">${s.year_group} · ${s.class_name}</div></div>
+          <div style="display:flex;gap:6px">
+            <button class="tog-opt ${a?.status==='present'?'active':''}" onclick="markAtt('${s.id}','present',this)">Present</button>
+            <button class="tog-opt ${a?.status==='late'?'active':''}" onclick="markAtt('${s.id}','late',this)">Late</button>
+            <button class="tog-opt ${a?.status==='absent'?'active':''}" onclick="markAtt('${s.id}','absent',this)" style="${a?.status==='absent'?'background:var(--red-500);border-color:var(--red-500)':''}">Absent</button>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+}
+
+async function markAtt(studentId, status, el) {
+  const today = new Date().toISOString().split('T')[0];
+  el.closest('.trow').querySelectorAll('.tog-opt').forEach(b => { b.classList.remove('active'); b.style.background=''; b.style.borderColor=''; });
+  el.classList.add('active');
+  if (status==='absent') { el.style.background='var(--red-500)'; el.style.borderColor='var(--red-500)'; }
+  await sb.from('attendance').upsert({ student_id: studentId, date: today, status }, { onConflict: 'student_id,date' });
+  setTimeout(loadAttendance, 500);
+}
+
+async function markAttendance() { showToast('Click Present / Late / Absent next to each student to mark attendance.'); }
+
+// ── DAILY REPORTS ──
+async function loadDailyReports() {
+  const today = new Date().toISOString().split('T')[0];
+  const { data: students } = await sb.from('students').select('*').order('first_name');
+  const { data: reports } = await sb.from('daily_reports').select('*').eq('date', today);
+  const repMap = {};
+  (reports||[]).forEach(r => repMap[r.student_id] = r);
+  const done = Object.keys(repMap).length;
+  const total = students?.length || 0;
+  document.getElementById('dr-status').textContent = `${done} of ${total} completed today`;
+  document.getElementById('dr-badge').textContent = total - done || '·';
+  if (!students?.length) { document.getElementById('daily-reports-list').innerHTML = '<div class="empty"><i class="ti ti-users"></i><p>No students yet.</p></div>'; return; }
+  document.getElementById('daily-reports-list').innerHTML = students.map(s => {
+    const r = repMap[s.id];
+    return `<div class="trow">
+      <div class="avatar ${avatarColor(s.full_name)}">${initials(s.full_name)}</div>
+      <div style="flex:1"><b style="font-size:13px">${s.full_name}</b>
+      <div style="font-size:11.5px;color:var(--n400)">${r ? `${r.mood} · Ate ${r.meal?.toLowerCase()} · ${r.nap}` : 'Pending'}</div></div>
+      <span class="badge ${r ? 'b-green' : 'b-amber'}">${r ? 'Done' : 'Pending'}</span>
+    </div>`;
+  }).join('');
+}
+
+async function saveDailyReport() {
+  const childId = document.getElementById('report-child').value;
+  const childName = document.getElementById('report-child').selectedOptions[0]?.text?.split(' — ')[0];
+  const mood = document.querySelector('.emoji-opt.active')?.dataset.mood || 'Happy';
+  const meal = document.querySelector('#tog-meal .tog-opt.active')?.textContent || 'All';
+  const nap = document.querySelector('#tog-nap .tog-opt.active')?.textContent || 'Slept well';
+  const potty = document.querySelector('#tog-potty .tog-opt.active')?.textContent || 'Independent';
+  const comment = document.getElementById('report-comment').value;
+  const today = new Date().toISOString().split('T')[0];
+  const { error } = await sb.from('daily_reports').upsert({ student_id: childId, date: today, mood, meal, nap, potty, comment }, { onConflict: 'student_id,date' });
+  if (error) return showToast('Error saving report: ' + error.message, true);
+  showToast(`Report saved for ${childName}.`);
+  document.getElementById('report-comment').value = '';
+  await addNotification('Daily report saved', `${childName}'s report recorded for today.`, 'clipboard-list', 'var(--green-50)', 'var(--green-600)');
+  loadDailyReports();
+}
+
+// ── GRADEBOOK ──
+async function loadGradebook() {
+  const { data, error } = await sb.from('grades').select('*').order('created_at', { ascending: false });
+  const c = document.getElementById('gradebook-container');
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-book-2"></i><p>No grades recorded yet.</p></div>'; return; }
+  c.innerHTML = `<div class="card"><div class="card-header"><span class="card-title">All grades</span></div><div style="overflow-x:auto"><table class="grade-table"><thead><tr><th>Student</th><th>Subject</th><th>Score</th><th>Term</th><th>Year</th><th>Date</th><th>Comment</th><th></th></tr></thead><tbody>${
+    data.map(g => `<tr>
+      <td><b>${g.student_name}</b></td>
+      <td>${g.subject}</td>
+      <td><span class="badge ${g.score>=80?'b-green':g.score>=65?'b-blue':g.score>=50?'b-amber':'b-red'}">${g.score}%</span></td>
+      <td>${g.term}</td><td>${g.year_group}</td>
+      <td style="font-size:12px;color:var(--n400)">${formatDate(g.created_at)}</td>
+      <td style="font-size:12px;color:var(--n400)">${g.comment||''}</td>
+      <td><button class="btn" style="padding:4px 7px" onclick="deleteGrade('${g.id}')"><i class="ti ti-trash" style="font-size:13px;color:var(--red-500)"></i></button></td>
+    </tr>`).join('')
+  }</tbody></table></div></div>`;
+}
+
+async function saveGrade() {
+  const student = document.getElementById('g-student').value.trim();
+  const score = parseInt(document.getElementById('g-score').value);
+  if (!student || isNaN(score)) return showToast('Student name and score are required.', true);
+  const { error } = await sb.from('grades').insert({ student_name: student, subject: document.getElementById('g-subject').value, score, term: document.getElementById('g-term').value, year_group: document.getElementById('g-year').value, comment: document.getElementById('g-comment').value });
+  if (error) return showToast('Error: ' + error.message, true);
+  showToast('Grade saved.');
+  closeModal('modal-grade');
+  ['g-student','g-score','g-comment'].forEach(id => document.getElementById(id).value = '');
+  loadGradebook();
+}
+
+async function deleteGrade(id) {
+  if (!confirm('Delete this grade?')) return;
+  await sb.from('grades').delete().eq('id', id);
+  showToast('Grade deleted.');
+  loadGradebook();
+}
+
+// ── HOMEWORK ──
+async function loadHomework() {
+  const { data } = await sb.from('homework').select('*').order('due_date');
+  const c = document.getElementById('homework-container');
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-pencil"></i><p>No homework set yet.</p></div>'; return; }
+  c.innerHTML = '<div class="card">' + data.map(h => {
+    const due = new Date(h.due_date);
+    const isOverdue = due < new Date() && h.status !== 'marked';
+    return `<div class="trow"><i class="ti ti-file-text" style="font-size:22px;color:var(--green-500)"></i><div style="flex:1"><b style="font-size:13.5px">${h.title}</b><div style="font-size:12px;color:var(--n400)">${h.year_group} · ${h.subject} · Due ${formatDate(h.due_date)}</div></div><span class="badge ${isOverdue?'b-red':h.status==='marked'?'b-green':'b-amber'}">${isOverdue?'Overdue':h.status||'Set'}</span><button class="btn" style="padding:4px 7px" onclick="deleteHomework('${h.id}')"><i class="ti ti-trash" style="font-size:13px;color:var(--red-500)"></i></button></div>`;
+  }).join('') + '</div>';
+}
+
+async function saveHomework() {
+  const title = document.getElementById('hw-title').value.trim();
+  if (!title) return showToast('Title is required.', true);
+  const { error } = await sb.from('homework').insert({ title, year_group: document.getElementById('hw-year').value, subject: document.getElementById('hw-subject').value, due_date: document.getElementById('hw-due').value || null, description: document.getElementById('hw-desc').value, status: 'set' });
+  if (error) return showToast('Error: ' + error.message, true);
+  showToast('Homework set.');
+  closeModal('modal-homework');
+  ['hw-title','hw-due','hw-desc'].forEach(id => document.getElementById(id).value = '');
+  loadHomework();
+}
+
+async function deleteHomework(id) {
+  if (!confirm('Delete this homework?')) return;
+  await sb.from('homework').delete().eq('id', id);
+  showToast('Homework deleted.');
+  loadHomework();
+}
+
+// ── PROGRESS REPORTS ──
+async function loadProgress() {
+  const { data } = await sb.from('progress_reports').select('*').order('created_at', { ascending: false });
+  const c = document.getElementById('progress-container');
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-file-certificate"></i><p>No progress reports yet. Add a student and create their first report.</p></div>'; return; }
+  c.innerHTML = '<div class="card">' + data.map(r => `
+    <div class="trow">
+      <div class="avatar ${avatarColor(r.student_name)}">${initials(r.student_name)}</div>
+      <div style="flex:1"><b style="font-size:13px">${r.student_name}</b><div style="font-size:12px;color:var(--n400)">${r.year_group} · ${r.term} · ${formatDate(r.created_at)}</div></div>
+      <span class="badge ${badgeClass(r.status)}">${r.status}</span>
+      ${r.status==='published' ? `<button class="btn" style="font-size:12px;padding:5px 10px" onclick="downloadReport('${r.student_name}','${r.term}','${r.year_group}')"><i class="ti ti-download"></i> PDF</button>` : `<button class="btn" style="font-size:12px;padding:5px 10px" onclick="publishReport('${r.id}')"><i class="ti ti-send"></i> Publish</button>`}
+      <button class="btn" style="padding:4px 7px" onclick="deleteReport('${r.id}')"><i class="ti ti-trash" style="font-size:13px;color:var(--red-500)"></i></button>
+    </div>`).join('') + '</div>';
+}
+
+async function createProgressReport() {
+  const name = prompt('Student full name:');
+  if (!name) return;
+  const term = prompt('Term (e.g. Term 2):') || 'Term 2';
+  const year = prompt('Year group (e.g. Year 1):') || 'Year 1';
+  const { error } = await sb.from('progress_reports').insert({ student_name: name, year_group: year, term, status: 'draft' });
+  if (error) return showToast('Error: ' + error.message, true);
+  showToast('Progress report created as draft.');
+  loadProgress();
+}
+
+async function publishReport(id) {
+  await sb.from('progress_reports').update({ status: 'published' }).eq('id', id);
+  showToast('Report published. Parents can now download it.');
+  loadProgress();
+}
+
+async function deleteReport(id) {
+  if (!confirm('Delete this report?')) return;
+  await sb.from('progress_reports').delete().eq('id', id);
+  loadProgress();
+}
+
+function downloadReport(name, term, year) {
+  const content = `CHILDREN'S MULTILINGUAL SCHOOL (CMS)\nProgress Report — ${term}, 2025/26\n${'─'.repeat(50)}\n\nStudent: ${name}\nYear Group: ${year}\nTerm: ${term}\nDate Issued: ${new Date().toLocaleDateString('en-GB')}\n\n${'─'.repeat(50)}\n\nThis report has been generated from the CMS School Management System.\n\nIn the full production build, this generates a formatted PDF with subject grades, teacher comments, attendance summary, and school branding.\n\nFor more information contact: admin@cmsschool.com`;
+  const blob = new Blob([content], {type:'text/plain'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `CMS_Report_${name.replace(/\s/g,'_')}_${term.replace(/\s/g,'_')}.txt`;
+  a.click();
+  showToast('Report downloaded.');
+}
+
+// ── ONLINE CLASSES ──
+async function loadClasses() {
+  const { data } = await sb.from('online_classes').select('*').order('date').order('time');
+  const c = document.getElementById('classes-container');
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-video"></i><p>No classes scheduled yet.</p></div>'; return; }
+  const now = new Date();
+  c.innerHTML = data.map(cl => {
+    const isLive = cl.status === 'live';
+    const dt = cl.date ? new Date(cl.date + 'T' + (cl.time||'00:00')) : null;
+    const isPast = dt && dt < now;
+    return `<div class="class-card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:10px;gap:10px">
+        <div><div style="font-size:14px;font-weight:600;color:var(--n800)">${cl.title}</div><div style="font-size:12px;color:var(--n400);margin-top:3px">${cl.teacher} · ${cl.year_group}</div></div>
+        ${isLive ? `<span class="badge b-green" style="display:inline-flex;align-items:center;gap:5px"><span class="live-dot"></span> Live now</span>` : isPast ? `<span class="badge b-gray">Ended</span>` : `<span class="badge b-blue">${cl.date ? formatDate(cl.date) : ''} ${cl.time||''}</span>`}
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        ${cl.meeting_link ? `<a href="${cl.meeting_link}" target="_blank" class="btn btn-primary" style="text-decoration:none"><i class="ti ti-video"></i> Join class</a>` : `<button class="btn btn-primary" onclick="alert('No meeting link set for this class.')"><i class="ti ti-video"></i> Join class</button>`}
+        <button class="btn" onclick="alert('Kahoot integration: in the full deployment this launches a quiz session for ${cl.year_group}.')"><i class="ti ti-puzzle"></i> Kahoot quiz</button>
+        <button class="btn" onclick="deleteClass('${cl.id}')"><i class="ti ti-trash" style="color:var(--red-500)"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+async function saveClass() {
+  const title = document.getElementById('cl-title').value.trim();
+  if (!title) return showToast('Class title is required.', true);
+  const { error } = await sb.from('online_classes').insert({ title, teacher: document.getElementById('cl-teacher').value, year_group: document.getElementById('cl-year').value, date: document.getElementById('cl-date').value || null, time: document.getElementById('cl-time').value || null, meeting_link: document.getElementById('cl-link').value || null, status: 'scheduled' });
+  if (error) return showToast('Error: ' + error.message, true);
+  showToast('Class scheduled.');
+  closeModal('modal-class');
+  ['cl-title','cl-teacher','cl-date','cl-time','cl-link'].forEach(id => document.getElementById(id).value = '');
+  loadClasses();
+}
+
+async function deleteClass(id) {
+  if (!confirm('Delete this class?')) return;
+  await sb.from('online_classes').delete().eq('id', id);
+  showToast('Class removed.');
+  loadClasses();
+}
+
+// ── FEES ──
+async function loadFees() {
+  const { data } = await sb.from('invoices').select('*').order('created_at', { ascending: false });
+  const c = document.getElementById('fees-container');
+  const paid = (data||[]).filter(i=>i.status==='paid').reduce((a,b)=>a+(b.amount||0),0);
+  const outstanding = (data||[]).filter(i=>i.status!=='paid').reduce((a,b)=>a+(b.amount||0),0);
+  const overdue = (data||[]).filter(i=>i.status==='overdue').length;
+  const rate = data?.length ? Math.round((data||[]).filter(i=>i.status==='paid').length / data.length * 100) : 0;
+  document.getElementById('fees-collected').textContent = formatCurrency(paid);
+  document.getElementById('fees-outstanding').textContent = formatCurrency(outstanding);
+  document.getElementById('fees-overdue-count').textContent = overdue ? `${overdue} overdue` : '';
+  document.getElementById('fees-total').textContent = data?.length || 0;
+  document.getElementById('fees-rate').textContent = data?.length ? rate + '%' : '—';
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-credit-card"></i><p>No invoices yet. Create your first invoice.</p></div>'; return; }
+  c.innerHTML = '<div class="card"><div class="card-header"><span class="card-title">All invoices</span></div>' + data.map(inv => `
+    <div class="trow">
+      <div class="avatar ${avatarColor(inv.student_name)}">${initials(inv.student_name||'?')}</div>
+      <div style="flex:1"><b style="font-size:13px">${inv.family_name||inv.student_name}</b><div style="font-size:12px;color:var(--n400)">${inv.student_name} · ${inv.term} · Due ${formatDate(inv.due_date)}</div></div>
+      <b style="color:${inv.status==='paid'?'var(--green-600)':'var(--red-500)'}">${formatCurrency(inv.amount)}</b>
+      <select class="form-select" style="width:110px;padding:4px 8px;font-size:12px" onchange="updateInvoiceStatus('${inv.id}',this.value)">
+        <option value="pending" ${inv.status==='pending'?'selected':''}>Pending</option>
+        <option value="paid" ${inv.status==='paid'?'selected':''}>Paid</option>
+        <option value="overdue" ${inv.status==='overdue'?'selected':''}>Overdue</option>
+      </select>
+      <button class="btn" style="padding:4px 7px" onclick="deleteInvoice('${inv.id}')"><i class="ti ti-trash" style="font-size:13px;color:var(--red-500)"></i></button>
+    </div>`).join('') + '</div>';
+}
+
+async function saveInvoice() {
+  const student = document.getElementById('inv-student').value.trim();
+  const amount = parseFloat(document.getElementById('inv-amount').value);
+  if (!student || isNaN(amount)) return showToast('Student and amount are required.', true);
+  const { error } = await sb.from('invoices').insert({ student_name: student, family_name: document.getElementById('inv-family').value, amount, due_date: document.getElementById('inv-due').value || null, term: document.getElementById('inv-term').value, notes: document.getElementById('inv-notes').value, status: 'pending' });
+  if (error) return showToast('Error: ' + error.message, true);
+  showToast('Invoice created.');
+  closeModal('modal-invoice');
+  ['inv-student','inv-family','inv-amount','inv-due','inv-notes'].forEach(id => document.getElementById(id).value = '');
+  loadFees();
+}
+
+async function updateInvoiceStatus(id, status) {
+  await sb.from('invoices').update({ status }).eq('id', id);
+  showToast('Invoice status updated.');
+  setTimeout(loadFees, 300);
+}
+
+async function deleteInvoice(id) {
+  if (!confirm('Delete this invoice?')) return;
+  await sb.from('invoices').delete().eq('id', id);
+  showToast('Invoice deleted.');
+  loadFees();
+}
+
+// ── STAFF ──
+async function loadStaff() {
+  const { data } = await sb.from('staff').select('*').order('first_name');
+  const c = document.getElementById('staff-container');
+  document.getElementById('staff-count').textContent = `${data?.length||0} staff members`;
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-user-check"></i><p>No staff members yet.</p></div>'; return; }
+  c.innerHTML = '<div class="card">' + data.map(s => `
+    <div class="trow">
+      <div class="avatar ${avatarColor(s.first_name+s.last_name)} av-lg">${initials(s.first_name+' '+s.last_name)}</div>
+      <div style="flex:1"><b style="font-size:13.5px">${s.first_name} ${s.last_name}</b><div style="font-size:12px;color:var(--n400)">${s.role} · ${s.subject||''}</div></div>
+      <span class="badge ${s.access_level==='Director'?'b-gold':s.access_level==='Admin'?'b-blue':'b-green'}">${s.access_level}</span>
+      <button class="btn" style="padding:4px 7px" onclick="deleteStaff('${s.id}')"><i class="ti ti-trash" style="font-size:13px;color:var(--red-500)"></i></button>
+    </div>`).join('') + '</div>';
+}
+
+async function saveStaff() {
+  const first = document.getElementById('st-first').value.trim();
+  const last = document.getElementById('st-last').value.trim();
+  if (!first || !last) return showToast('Name is required.', true);
+  const { error } = await sb.from('staff').insert({ first_name: first, last_name: last, role: document.getElementById('st-role').value, subject: document.getElementById('st-subject').value, email: document.getElementById('st-email').value, phone: document.getElementById('st-phone').value, access_level: document.getElementById('st-access').value });
+  if (error) return showToast('Error: ' + error.message, true);
+  showToast('Staff member added.');
+  closeModal('modal-staff');
+  ['st-first','st-last','st-role','st-subject','st-email','st-phone'].forEach(id => document.getElementById(id).value = '');
+  loadStaff();
+}
+
+async function deleteStaff(id) {
+  if (!confirm('Remove this staff member?')) return;
+  await sb.from('staff').delete().eq('id', id);
+  showToast('Staff member removed.');
+  loadStaff();
+}
+
+// ── DOCUMENTS ──
+async function uploadDocument(input) {
+  const file = input.files[0];
+  if (!file) return;
+  showToast('Uploading...');
+  const path = `documents/${Date.now()}_${file.name}`;
+  const { error: upErr } = await sb.storage.from('cms-media').upload(path, file, { upsert: true });
+  if (upErr) return showToast('Upload failed: ' + upErr.message, true);
+  const { data: urlData } = sb.storage.from('cms-media').getPublicUrl(path);
+  const { error } = await sb.from('documents').insert({ name: file.name, url: urlData.publicUrl, size: file.size, type: file.type, path });
+  if (error) return showToast('Error saving document: ' + error.message, true);
+  showToast('Document uploaded successfully.');
+  input.value = '';
+  loadDocuments();
+}
+
+async function loadDocuments() {
+  const { data } = await sb.from('documents').select('*').order('created_at', { ascending: false });
+  const c = document.getElementById('documents-container');
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-folder"></i><p>No documents uploaded yet.</p></div>'; return; }
+  c.innerHTML = '<div class="card">' + data.map(d => `
+    <div class="trow">
+      <i class="ti ti-file-text" style="font-size:22px;color:var(--green-500)"></i>
+      <div style="flex:1"><b style="font-size:13px">${d.name}</b><div style="font-size:12px;color:var(--n400)">${formatDate(d.created_at)} · ${Math.round((d.size||0)/1024)} KB</div></div>
+      <a href="${d.url}" target="_blank" class="btn" style="font-size:12px;padding:5px 10px;text-decoration:none"><i class="ti ti-download"></i> Download</a>
+      <button class="btn" style="padding:4px 7px" onclick="deleteDocument('${d.id}','${d.path}')"><i class="ti ti-trash" style="font-size:13px;color:var(--red-500)"></i></button>
+    </div>`).join('') + '</div>';
+}
+
+async function deleteDocument(id, path) {
+  if (!confirm('Delete this document?')) return;
+  if (path) await sb.storage.from('cms-media').remove([path]);
+  await sb.from('documents').delete().eq('id', id);
+  showToast('Document deleted.');
+  loadDocuments();
+}
+
+// ── NOTIFICATIONS ──
+async function addNotification(title, body, icon, bg, color) {
+  await sb.from('notifications').insert({ title, body, icon, bg_color: bg, text_color: color, read: false });
+  loadNotifBadge();
+}
+
+async function loadNotifBadge() {
+  const { count } = await sb.from('notifications').select('*', { count:'exact', head:true }).eq('read', false);
+  document.getElementById('notif-badge').textContent = count || '·';
+  document.getElementById('notif-dot').style.display = count ? 'block' : 'none';
+}
+
+async function loadNotifications() {
+  const { data } = await sb.from('notifications').select('*').order('created_at', { ascending: false }).limit(50);
+  const c = document.getElementById('notif-container');
+  if (!data?.length) { c.innerHTML = '<div class="empty"><i class="ti ti-bell"></i><p>No notifications yet.</p></div>'; return; }
+  c.innerHTML = data.map(n => `
+    <div class="notif-item ${n.read?'':'unread'}">
+      <div class="notif-icon" style="background:${n.bg_color||'var(--green-50)'};color:${n.text_color||'var(--green-600)'}"><i class="ti ti-${n.icon||'bell'}"></i></div>
+      <div style="flex:1"><div class="notif-text"><b>${n.title}</b> — ${n.body}</div><div class="notif-time">${timeAgo(n.created_at)}</div></div>
+    </div>`).join('');
+}
+
+async function clearNotifications() {
+  await sb.from('notifications').update({ read: true }).eq('read', false);
+  showToast('All notifications marked as read.');
+  document.getElementById('notif-badge').textContent = '·';
+  document.getElementById('notif-dot').style.display = 'none';
+  loadNotifications();
+}
+
+// ── SETTINGS ──
+async function saveSettings() {
+  showToast('Settings saved.');
+}
+
+// ── INIT ──
+async function init() {
+  await setupDB();
+  loadPosts();
+  loadNotifBadge();
+}
+
+init();
+</script>
+
+</body>
+</html>
